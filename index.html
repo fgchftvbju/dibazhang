@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>高级数据可视化练习 - 交互式图表展示</title>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: white;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        /* 导航栏样式 */
+        .navigation {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+        }
+
+        .nav-title {
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #2c3e50;
+            text-align: center;
+        }
+
+        .nav-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .nav-link {
+            padding: 8px 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .nav-link:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        /* 全局控制按钮 */
+        .global-controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+
+        .chart-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(600px, 1fr));
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .chart-container {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .chart-container:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+        }
+
+        .chart-title {
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #2c3e50;
+            text-align: center;
+        }
+
+        .chart {
+            width: 100%;
+            height: 400px;
+            margin-bottom: 20px;
+        }
+
+        /* 单个图表控制面板 */
+        .chart-controls {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 15px;
+            border: 1px solid #e9ecef;
+        }
+
+        .chart-controls-title {
+            font-size: 1rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #2c3e50;
+            text-align: center;
+        }
+
+        .chart-control-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .chart-control-group label {
+            flex: 1;
+            font-weight: 600;
+            color: #495057;
+            font-size: 14px;
+        }
+
+        .chart-control-group input,
+        .chart-control-group select {
+            flex: 1;
+            padding: 6px 10px;
+            border: 1px solid #ced4da;
+            border-radius: 5px;
+            font-size: 13px;
+        }
+
+        .chart-control-group span {
+            min-width: 40px;
+            text-align: center;
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .control-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+        }
+
+        .control-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #2c3e50;
+            text-align: center;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+        }
+
+        .data-display {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        @media (max-width: 768px) {
+            .chart-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .chart {
+                height: 300px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>高级数据可视化练习</h1>
+            <div class="subtitle">学号：022340514 | 姓名：郭思雨</div>
+        </header>
+
+        <!-- 导航栏 -->
+        <nav class="navigation">
+            <div class="nav-title">📍 快速导航</div>
+            <div class="nav-links">
+                <a href="#contour-section" class="nav-link">等高线图</a>
+                <a href="#stream-section" class="nav-link">流线图</a>
+                <a href="#stem-section" class="nav-link">棉棒图</a>
+                <a href="#dumbbell-section" class="nav-link">哑铃图</a>
+                <a href="#gantt-section" class="nav-link">甘特图</a>
+                <a href="#pyramid-section" class="nav-link">人口金字塔</a>
+                <a href="#funnel-section" class="nav-link">漏斗图</a>
+                <a href="#sankey-section" class="nav-link">桑基图</a>
+                <a href="#dendrogram-section" class="nav-link">树状图</a>
+                <a href="#waffle-section" class="nav-link">华夫饼图</a>
+            </div>
+        </nav>
+
+        <!-- 全局控制按钮 -->
+        <div class="global-controls">
+            <button class="btn btn-primary" onclick="updateAllCharts()">🔄 更新所有图表</button>
+            <button class="btn btn-secondary" onclick="resetData()">🔙 重置数据</button>
+            <button class="btn btn-primary" onclick="exportData()">📊 导出数据</button>
+        </div>
+
+        <div class="chart-grid">
+            <div class="chart-container" id="contour-section">
+                <div class="chart-title">🌡️ 气象气压分布图 (等高线图)</div>
+                <div id="contourPlot" class="chart"></div>
+                <div class="chart-controls">
+                    <div class="chart-controls-title">等高线图控制</div>
+                    <div class="chart-control-group">
+                        <label>气压范围:</label>
+                        <input type="range" id="contourRange" min="5" max="50" value="20">
+                        <span id="contourValue">20</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="chart-container" id="stream-section">
+                <div class="chart-title">🌊 液体涡流模拟 (矢量场流线图)</div>
+                <div id="streamPlot" class="chart"></div>
+                <div class="chart-controls">
+                    <div class="chart-controls-title">流线图控制</div>
+                    <div class="chart-control-group">
+                        <label>流速密度:</label>
+                        <input type="range" id="streamDensity" min="0.5" max="3" step="0.1" value="1.5">
+                        <span id="streamValue">1.5</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="chart-container" id="stem-section">
+                <div class="chart-title">📈 股票收益率波动 (棉棒图)</div>
+                <div id="stemPlot" class="chart"></div>
+                <div class="chart-controls">
+                    <div class="chart-controls-title">棉棒图控制</div>
+                    <div class="chart-control-group">
+                        <label>数据点数量:</label>
+                        <input type="range" id="stemPoints" min="5" max="20" value="10">
+                        <span id="stemValue">10</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="chart-container" id="dumbbell-section">
+                <div class="chart-title">👥 员工培训前后能力对比 (哑铃图)</div>
+                <div id="dumbbellPlot" class="chart"></div>
+                <div class="chart-controls">
+                    <div class="chart-controls-title">哑铃图控制</div>
+                    <div class="chart-control-group">
+                        <label>随机变化:</label>
+                        <select id="employeeVariance">
+                            <option value="0">无变化</option>
+                            <option value="5">±5分</option>
+                            <option value="10">±10分</option>
+                            <option value="15">±15分</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="chart-container" id="gantt-section">
+                <div class="chart-title">📅 新产品发布流程 (甘特图)</div>
+                <div id="ganttPlot" class="chart"></div>
+                <div class="chart-controls">
+                    <div class="chart-controls-title">甘特图控制</div>
+                    <div class="chart-control-group">
+                        <label>项目偏移天数:</label>
+                        <input type="range" id="ganttOffset" min="0" max="10" value="0">
+                        <span id="ganttValue">0</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="chart-container" id="pyramid-section">
+                <div class="chart-title">🏙️ 城市人口结构 (人口金字塔)</div>
+                <div id="pyramidPlot" class="chart"></div>
+                <div class="chart-controls">
+                    <div class="chart-controls-title">人口金字塔控制</div>
+                    <div class="chart-control-group">
+                        <label>缩放比例:</label>
+                        <input type="range" id="pyramidScale" min="0.5" max="2" step="0.1" value="1">
+                        <span id="pyramidValue">1.0</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="chart-container" id="funnel-section">
+                <div class="chart-title">🔍 销售转化漏斗 (漏斗图)</div>
+                <div id="funnelPlot" class="chart"></div>
+                <div class="chart-controls">
+                    <div class="chart-controls-title">漏斗图控制</div>
+                    <div class="chart-control-group">
+                        <label>当前状态:</label>
+                        <span>固定样式</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="chart-container" id="sankey-section">
+                <div class="chart-title">💰 家庭收支流向 (桑基图)</div>
+                <div id="sankeyPlot" class="chart"></div>
+                <div class="chart-controls">
+                    <div class="chart-controls-title">桑基图控制</div>
+                    <div class="chart-control-group">
+                        <label>当前状态:</label>
+                        <span>固定样式</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="chart-container" id="dendrogram-section">
+                <div class="chart-title">🌲 商品相似度聚类 (树状图)</div>
+                <div id="dendrogramPlot" class="chart"></div>
+                <div class="chart-controls">
+                    <div class="chart-controls-title">树状图控制</div>
+                    <div class="chart-control-group">
+                        <label>当前状态:</label>
+                        <span>固定样式</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="chart-container" id="waffle-section">
+                <div class="chart-title">📊 课余时间分配 (华夫饼图)</div>
+                <div id="wafflePlot" class="chart"></div>
+                <div class="chart-controls">
+                    <div class="chart-controls-title">华夫饼图控制</div>
+                    <div class="chart-control-group">
+                        <label>当前状态:</label>
+                        <span>固定样式</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // 全局数据存储
+        let globalData = {
+            contourLevels: 20,
+            streamDensity: 1.5,
+            stemPoints: 10,
+            employeeVariance: 0,
+            ganttOffset: 0,
+            pyramidScale: 1.0
+        };
+
+        // 初始化所有控件事件监听
+        function initializeControls() {
+            // 等高线图控件
+            document.getElementById('contourRange').addEventListener('input', function(e) {
+                globalData.contourLevels = parseInt(e.target.value);
+                document.getElementById('contourValue').textContent = e.target.value;
+                updateContourPlot();
+            });
+
+            // 流线图控件
+            document.getElementById('streamDensity').addEventListener('input', function(e) {
+                globalData.streamDensity = parseFloat(e.target.value);
+                document.getElementById('streamValue').textContent = e.target.value;
+                updateStreamPlot();
+            });
+
+            // 棉棒图控件
+            document.getElementById('stemPoints').addEventListener('input', function(e) {
+                globalData.stemPoints = parseInt(e.target.value);
+                document.getElementById('stemValue').textContent = e.target.value;
+                updateStemPlot();
+            });
+
+            // 员工数据控件
+            document.getElementById('employeeVariance').addEventListener('change', function(e) {
+                globalData.employeeVariance = parseInt(e.target.value);
+                updateDumbbellPlot();
+            });
+
+            // 甘特图控件
+            document.getElementById('ganttOffset').addEventListener('input', function(e) {
+                globalData.ganttOffset = parseInt(e.target.value);
+                document.getElementById('ganttValue').textContent = e.target.value;
+                updateGanttPlot();
+            });
+
+            // 人口金字塔控件
+            document.getElementById('pyramidScale').addEventListener('input', function(e) {
+                globalData.pyramidScale = parseFloat(e.target.value);
+                document.getElementById('pyramidValue').textContent = e.target.value;
+                updatePyramidPlot();
+            });
+
+
+        }
+
+        // 1. 等高线图
+        function updateContourPlot() {
+            const levels = globalData.contourLevels;
+            const x = [];
+            const y = [];
+            const z = [];
+            
+            for (let i = 0; i <= 50; i++) {
+                x.push(-5 + i * 0.2);
+                y.push(-5 + i * 0.2);
+            }
+            
+            for (let i = 0; i < y.length; i++) {
+                const row = [];
+                for (let j = 0; j < x.length; j++) {
+                    row.push(Math.sin(x[j]) + Math.cos(y[i]));
+                }
+                z.push(row);
+            }
+
+            const data = [{
+                x: x,
+                y: y,
+                z: z,
+                type: 'contour',
+                colorscale: 'RdBu',
+                contours: {
+                    coloring: 'heatmap'
+                },
+                colorbar: {
+                    title: '气压值'
+                }
+            }];
+
+            const layout = {
+                title: '气象气压分布图',
+                xaxis: { title: 'X坐标' },
+                yaxis: { title: 'Y坐标' },
+                responsive: true,
+                margin: { t: 40, r: 20, b: 40, l: 60 }
+            };
+
+            Plotly.newPlot('contourPlot', data, layout, {responsive: true});
+        }
+
+        // 2. 流线图 - 基于练习2标准代码
+        function updateStreamPlot() {
+            const density = globalData.streamDensity;
+            
+            // 创建网格点
+            const gridSize = 30;
+            const x = [];
+            const y = [];
+            
+            for (let i = 0; i < gridSize; i++) {
+                x.push(-3 + i * 6 / (gridSize - 1));
+                y.push(-3 + i * 6 / (gridSize - 1));
+            }
+
+            // 计算速度场和流速
+            const streamTraces = [];
+            const colorscale = [
+                [0, 'rgb(68, 1, 84)'],
+                [0.25, 'rgb(59, 82, 139)'],
+                [0.5, 'rgb(33, 145, 140)'],
+                [0.75, 'rgb(94, 201, 98)'],
+                [1, 'rgb(253, 231, 37)']
+            ];
+
+            // 生成起始点
+            const startPoints = [];
+            const spacing = 6 / (density * 5);
+            
+            for (let i = -3; i <= 3; i += spacing) {
+                for (let j = -3; j <= 3; j += spacing) {
+                    startPoints.push({x: i, y: j});
+                }
+            }
+
+            // 为每个起始点计算流线
+            startPoints.forEach((start, index) => {
+                const streamX = [];
+                const streamY = [];
+                const speeds = [];
+                
+                let x = start.x;
+                let y = start.y;
+                const steps = 100;
+                const dt = 0.05;
+                
+                for (let step = 0; step < steps; step++) {
+                    streamX.push(x);
+                    streamY.push(y);
+                    
+                    // 速度场：u = -y, v = x
+                    const u = -y;
+                    const v = x;
+                    const speed = Math.sqrt(u * u + v * v);
+                    speeds.push(speed);
+                    
+                    // 积分下一步
+                    x += u * dt;
+                    y += v * dt;
+                    
+                    // 超出边界时停止
+                    if (Math.abs(x) > 3.5 || Math.abs(y) > 3.5) break;
+                }
+                
+                if (streamX.length > 5) {
+                    // 计算平均速度用于颜色映射
+                    const avgSpeed = speeds.reduce((a, b) => a + b, 0) / speeds.length;
+                    const colorIndex = Math.min(avgSpeed / 3.5, 1); // 归一化到 [0,1]
+                    
+                    streamTraces.push({
+                        type: 'scatter',
+                        x: streamX,
+                        y: streamY,
+                        mode: 'lines',
+                        line: {
+                            color: colorscale[Math.floor(colorIndex * (colorscale.length - 1))][1],
+                            width: 2
+                        },
+                        showlegend: false,
+                        hoverinfo: 'none'
+                    });
+                }
+            });
+
+            const layout = {
+                title: '液体涡流模型',
+                xaxis: { 
+                    title: 'X坐标',
+                    range: [-3, 3],
+                    scaleanchor: 'y',
+                    scaleratio: 1
+                },
+                yaxis: { 
+                    title: 'Y坐标',
+                    range: [-3, 3]
+                },
+                responsive: true,
+                margin: { t: 40, r: 60, b: 60, l: 80 },
+                showlegend: false,
+                plot_bgcolor: 'white'
+            };
+
+            // 只使用流线，不使用热力图背景
+            const allTraces = streamTraces;
+
+            Plotly.newPlot('streamPlot', allTraces, layout, {responsive: true});
+        }
+
+        // 3. 棉棒图
+        function updateStemPlot() {
+            const points = globalData.stemPoints;
+            const days = [];
+            const fluctuations = [];
+            
+            for (let i = 1; i <= points; i++) {
+                days.push(i);
+                fluctuations.push(Math.random() * 10 - 5);
+            }
+
+            const data = [{
+                type: 'scatter',
+                x: days,
+                y: fluctuations,
+                mode: 'markers',
+                marker: {
+                    size: 8,
+                    color: 'blue',
+                    symbol: 'square'
+                },
+                showlegend: false
+            }];
+
+            // 添加垂直线
+            fluctuations.forEach((fluct, i) => {
+                data.push({
+                    type: 'scatter',
+                    x: [days[i], days[i]],
+                    y: [0, fluct],
+                    mode: 'lines',
+                    line: { color: 'blue', width: 2 },
+                    showlegend: false
+                });
+            });
+
+            // 添加基线
+            data.push({
+                type: 'scatter',
+                x: [0, points + 1],
+                y: [0, 0],
+                mode: 'lines',
+                line: { color: 'red', width: 2, dash: 'dash' },
+                showlegend: false
+            });
+
+            const layout = {
+                title: '股票收益率波动',
+                xaxis: { title: '天数' },
+                yaxis: { title: '收益率 (%)' },
+                responsive: true,
+                margin: { t: 40, r: 20, b: 40, l: 60 }
+            };
+
+            Plotly.newPlot('stemPlot', data, layout, {responsive: true});
+        }
+
+        // 4. 哑铃图
+        function updateDumbbellPlot() {
+            const employees = ['张三', '李四', '王五', '赵六', '孙七'];
+            const variance = globalData.employeeVariance;
+            const beforeScores = [60, 72, 55, 80, 65];
+            const afterScores = [85, 75, 88, 82, 90];
+
+            // 添加随机变化
+            const adjustedBefore = beforeScores.map(score => 
+                Math.max(0, Math.min(100, score + (Math.random() - 0.5) * variance * 2))
+            );
+            const adjustedAfter = afterScores.map(score => 
+                Math.max(0, Math.min(100, score + (Math.random() - 0.5) * variance * 2))
+            );
+
+            const data = [{
+                type: 'scatter',
+                x: adjustedBefore,
+                y: employees,
+                mode: 'markers',
+                marker: { color: 'gray', size: 12 },
+                name: '培训前'
+            }, {
+                type: 'scatter',
+                x: adjustedAfter,
+                y: employees,
+                mode: 'markers',
+                marker: { color: 'green', size: 12 },
+                name: '培训后'
+            }];
+
+            // 添加连接线
+            adjustedBefore.forEach((before, i) => {
+                const after = adjustedAfter[i];
+                const improvement = after - before;
+                const color = improvement > 20 ? 'red' : 'gray';
+                const width = improvement > 20 ? 3 : 2;
+                
+                data.push({
+                    type: 'scatter',
+                    x: [before, after],
+                    y: [employees[i], employees[i]],
+                    mode: 'lines',
+                    line: { color: color, width: width },
+                    showlegend: false
+                });
+            });
+
+            const layout = {
+                title: '员工培训前后能力对比',
+                xaxis: { title: '分数', range: [40, 100] },
+                yaxis: { title: '员工姓名' },
+                responsive: true,
+                margin: { t: 40, r: 20, b: 40, l: 80 }
+            };
+
+            Plotly.newPlot('dumbbellPlot', data, layout, {responsive: true});
+        }
+
+        // 5. 甘特图
+        function updateGanttPlot() {
+            const offset = globalData.ganttOffset;
+            const tasks = ['市场调研', '产品设计', '原型开发', '内部测试', '正式发布'];
+            const startDays = [1, 5, 10, 20, 28].map(day => day + offset);
+            const durations = [4, 5, 10, 7, 2];
+
+            const data = [{
+                type: 'bar',
+                y: tasks,
+                x: durations,
+                orientation: 'h',
+                base: startDays,
+                marker: {
+                    color: ['#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7']
+                },
+                showlegend: false
+            }];
+
+            const layout = {
+                title: '新产品发布流程',
+                xaxis: { title: '项目天数', range: [0, 35 + offset] },
+                yaxis: { title: '任务', autorange: 'reversed' },
+                responsive: true,
+                margin: { t: 40, r: 20, b: 40, l: 100 }
+            };
+
+            Plotly.newPlot('ganttPlot', data, layout, {responsive: true});
+        }
+
+        // 6. 人口金字塔
+        function updatePyramidPlot() {
+            const scale = globalData.pyramidScale;
+            const ageGroups = ['0-19', '20-29', '30-39', '40-49', '50+'];
+            const malePop = [10, 35, 40, 20, 15].map(val => val * scale);
+            const femalePop = [9, 30, 38, 18, 16].map(val => val * scale);
+
+            const maleTrace = {
+                type: 'bar',
+                y: ageGroups,
+                x: malePop.map(val => -val),
+                orientation: 'h',
+                name: '男性',
+                marker: { color: 'lightblue' }
+            };
+
+            const femaleTrace = {
+                type: 'bar',
+                y: ageGroups,
+                x: femalePop,
+                orientation: 'h',
+                name: '女性',
+                marker: { color: 'pink' }
+            };
+
+            const maxValue = Math.max(...malePop, ...femalePop);
+            const layout = {
+                title: '某新兴城市人口结构',
+                xaxis: { 
+                    title: '人口数量（万人）',
+                    range: [-maxValue * 1.1, maxValue * 1.1],
+                    tickvals: [-maxValue, -maxValue/2, 0, maxValue/2, maxValue],
+                    ticktext: [maxValue, maxValue/2, 0, maxValue/2, maxValue].map(val => val.toFixed(1))
+                },
+                yaxis: { title: '年龄段', autorange: 'reversed' },
+                barmode: 'overlay',
+                responsive: true,
+                margin: { t: 40, r: 20, b: 40, l: 80 }
+            };
+
+            Plotly.newPlot('pyramidPlot', [maleTrace, femaleTrace], layout, {responsive: true});
+        }
+
+        // 7. 漏斗图 - 基于练习7标准代码
+        function updateFunnelPlot() {
+            const stages = ['潜在客户', '初步沟通', '方案演示', '商务谈判', '赢单'];
+            const percents = [100, 50, 20, 10, 4];
+            const n = stages.length;
+
+            // 计算条形位置（倒三角居中收缩）
+            const startX = percents.map(p => (100 - p) / 2); // 条形左起点（居中）
+            const yPositions = stages.map((_, i) => n - 1 - i); // 反转y轴位置（潜在客户在上）
+
+            // 创建水平条形图
+            const barTraces = percents.map((percent, i) => ({
+                type: 'bar',
+                x: [percent],
+                y: [yPositions[i]],
+                orientation: 'h',
+                base: [startX[i]],
+                marker: {
+                    color: 'orange',
+                    line: { width: 0, color: 'orange' }
+                },
+                showlegend: false,
+                hoverinfo: 'text',
+                text: `${percent}%`,
+                textposition: 'inside',
+                textfont: { size: 11, color: 'black' }
+            }));
+
+            // 添加灰色虚线（倒三角轮廓）
+            const outlineTraces = [];
+            for (let i = 1; i < n; i++) {
+                // 左虚线：上一条形左端点 → 当前条形左端点
+                outlineTraces.push({
+                    type: 'scatter',
+                    x: [startX[i-1], startX[i]],
+                    y: [yPositions[i-1], yPositions[i]],
+                    mode: 'lines',
+                    line: { color: 'gray', width: 1, dash: 'dot' },
+                    showlegend: false,
+                    hoverinfo: 'none'
+                });
+
+                // 右虚线：上一条形右端点 → 当前条形右端点
+                outlineTraces.push({
+                    type: 'scatter',
+                    x: [startX[i-1] + percents[i-1], startX[i] + percents[i]],
+                    y: [yPositions[i-1], yPositions[i]],
+                    mode: 'lines',
+                    line: { color: 'gray', width: 1, dash: 'dot' },
+                    showlegend: false,
+                    hoverinfo: 'none'
+                });
+            }
+
+
+
+            const layout = {
+                title: '练习7：2023 Q4 销售转化（漏斗图 - 百分比展示）',
+                xaxis: {
+                    range: [0, 100],
+                    showticklabels: false,
+                    showgrid: false,
+                    zeroline: false,
+                    showline: false
+                },
+                yaxis: {
+                    range: [-0.5, n - 0.5],
+                    tickmode: 'array',
+                    tickvals: yPositions,
+                    ticktext: stages.reverse(), // 反转标签顺序以匹配位置
+                    ticklen: 0,
+                    showgrid: false,
+                    zeroline: false,
+                    showline: false
+                },
+                responsive: true,
+                margin: { t: 50, r: 50, b: 50, l: 120 },
+                showlegend: false,
+                plot_bgcolor: 'white'
+            };
+
+            const allTraces = [...barTraces, ...outlineTraces];
+            Plotly.newPlot('funnelPlot', allTraces, layout, {responsive: true});
+        }
+
+        // 8. 桑基图
+        function updateSankeyPlot() {
+            // 创建更接近matplotlib.sankey风格的数据结构
+            const nodeLabels = ['工资', '奖金', '总收入', '房租', '餐饮', '交通', '储蓄'];
+            
+            // 构建桑葚图数据（模拟matplotlib.sankey的流向）
+            const data = {
+                type: 'sankey',
+                orientation: "h",
+                node: {
+                    label: nodeLabels,
+                    color: ['#87CEEB', '#87CEEB', '#87CEEB', '#87CEEB', '#87CEEB', '#87CEEB', '#87CEEB'],
+                    pad: 20,
+                    thickness: 15,
+                    line: {
+                        color: "black",
+                        width: 1
+                    },
+                    // 添加金额标签
+                    customdata: [10000, 2000, 0, 4000, 3000, 1000, 4000],
+                    hovertemplate: '%{label}: %{customdata}元'
+                },
+                link: {
+                    source: [0, 1, 2, 2, 2, 2],
+                    target: [2, 2, 3, 4, 5, 6],
+                    value: [10000, 2000, 4000, 3000, 1000, 4000],
+                    color: 'rgba(135, 206, 235, 0.6)', // #87CEEB with transparency
+                    hovertemplate: '%{value:.0f}元'
+                }
+            };
+
+            const layout = {
+                title: "家庭月度收支流向（桑葚图）",
+                responsive: true,
+                margin: { t: 50, r: 80, b: 50, l: 80 },
+                font: {
+                    size: 10,
+                    family: 'Arial, sans-serif'
+                },
+                xaxis: {
+                    showgrid: false,
+                    zeroline: false,
+                    showticklabels: false
+                },
+                yaxis: {
+                    showgrid: false,
+                    zeroline: false,
+                    showticklabels: false
+                },
+                plot_bgcolor: 'white'
+            };
+
+            Plotly.newPlot('sankeyPlot', [data], layout, {responsive: true});
+        }
+
+        // 9. 树状图 - 改进版本
+        function updateDendrogramPlot() {
+            // 随机生成ABCDEF标签
+            const labels = [];
+            for (let i = 0; i < 6; i++) {
+                labels.push(String.fromCharCode(65 + i)); // A, B, C, D, E, F
+            }
+            
+            const data = [];
+            
+            // 创建叶子节点
+            const leafY = [0, 1, 2, 3, 4, 5];
+            const leafX = [1, 1, 1, 1, 1, 1];
+            
+            data.push({
+                type: 'scatter',
+                x: leafX,
+                y: leafY,
+                mode: 'markers+text',
+                marker: { size: 15, color: '#2E86AB' },
+                text: labels,
+                textposition: 'middle right',
+                textfont: { size: 12, color: '#2E86AB' },
+                showlegend: false
+            });
+
+            // 创建聚类层次结构的连接线
+            const connections = [
+                // 第一层连接
+                {x1: 0.8, y1: 0, x2: 0.8, y2: 1, hx: 0.6},
+                {x1: 0.8, y1: 2, x2: 0.8, y2: 3, hx: 0.6},
+                {x1: 0.8, y1: 4, x2: 0.8, y2: 5, hx: 0.6},
+                
+                // 第二层连接
+                {x1: 0.6, y1: 0.5, x2: 0.6, y2: 2.5, hx: 0.4},
+                {x1: 0.6, y1: 2.5, x2: 0.6, y2: 4.5, hx: 0.4},
+                
+                // 根连接
+                {x1: 0.4, y1: 1.5, x2: 0.4, y2: 3.5, hx: 0.2}
+            ];
+
+            connections.forEach(conn => {
+                // 垂直线
+                data.push({
+                    type: 'scatter',
+                    x: [conn.x1, conn.x1],
+                    y: [conn.y1, conn.y2],
+                    mode: 'lines',
+                    line: { color: '#A23B72', width: 3 },
+                    showlegend: false
+                });
+                
+                // 水平线
+                data.push({
+                    type: 'scatter',
+                    x: [conn.x1, conn.hx],
+                    y: [(conn.y1 + conn.y2) / 2, (conn.y1 + conn.y2) / 2],
+                    mode: 'lines',
+                    line: { color: '#A23B72', width: 3 },
+                    showlegend: false
+                });
+            });
+
+            // 添加聚类距离标记
+            const distanceLabels = [
+                {x: 0.7, y: 0.5, text: '0.5'},
+                {x: 0.5, y: 1.5, text: '1.0'},
+                {x: 0.3, y: 2.5, text: '1.5'}
+            ];
+
+            distanceLabels.forEach(label => {
+                data.push({
+                    type: 'scatter',
+                    x: [label.x],
+                    y: [label.y],
+                    mode: 'text',
+                    text: [label.text],
+                    textposition: 'middle left',
+                    textfont: { size: 10, color: '#666' },
+                    showlegend: false
+                });
+            });
+
+            const layout = {
+                title: '商品相似度聚类分析',
+                xaxis: { 
+                    title: '聚类距离',
+                    range: [0, 1.2],
+                    showgrid: false,
+                    zeroline: false
+                },
+                yaxis: { 
+                    title: '商品项目',
+                    range: [-0.5, 5.5],
+                    showticklabels: false,
+                    showgrid: false,
+                    zeroline: false
+                },
+                responsive: true,
+                margin: { t: 40, r: 20, b: 60, l: 100 },
+                plot_bgcolor: 'rgba(248, 249, 250, 0.5)'
+            };
+
+            Plotly.newPlot('dendrogramPlot', data, layout, {responsive: true});
+        }
+
+        // 10. 华夫饼图 - 5行20列布局（每格代表2%）
+        function updateWafflePlot() {
+            const categories = [
+                { name: '社团活动', value: 30, color: '#ff9900' },
+                { name: '兼职', value: 20, color: '#4CAF50' },
+                { name: '自习', value: 40, color: '#1E88E5' },
+                { name: '娱乐', value: 10, color: '#9C27B0' }
+            ];
+
+            const rows = 5;
+            const cols = 20;
+            const totalSquares = rows * cols;
+            const squares = [];
+            
+            let currentSquare = 0;
+            categories.forEach(category => {
+                const squareCount = Math.floor(category.value * totalSquares / 100);
+                for (let i = 0; i < squareCount && currentSquare < totalSquares; i++) {
+                    const col = Math.floor(currentSquare / rows); // 按行排列
+                    const row = currentSquare % rows;
+                    
+                    squares.push({
+                        type: 'scatter',
+                        x: [col + 0.5],
+                        y: [rows - row - 0.5],
+                        mode: 'markers',
+                        marker: {
+                            symbol: 'square',
+                            size: 35,
+                            color: category.color,
+                            line: { color: 'white', width: 1 }
+                        },
+                        showlegend: false,
+                        hoverinfo: 'text',
+                        text: `${category.name}: ${category.value}%`
+                    });
+                    currentSquare++;
+                }
+            });
+
+            // 添加网格线（垂直排列的网格）
+            for (let i = 0; i <= rows; i++) {
+                // 水平线
+                squares.push({
+                    type: 'scatter',
+                    x: [0, cols],
+                    y: [i, i],
+                    mode: 'lines',
+                    line: { color: '#e0e0e0', width: 1 },
+                    showlegend: false,
+                    hoverinfo: 'none'
+                });
+            }
+            
+            for (let j = 0; j <= cols; j++) {
+                // 垂直线
+                squares.push({
+                    type: 'scatter',
+                    x: [j, j],
+                    y: [0, rows],
+                    mode: 'lines',
+                    line: { color: '#e0e0e0', width: 1 },
+                    showlegend: false,
+                    hoverinfo: 'none'
+                });
+            }
+
+            // 添加图例（放在最下面一行）
+            const legendData = categories.map((cat, i) => ({
+                type: 'scatter',
+                x: [1 + i * 3], // 水平排列，每个图例间隔3个单位
+                y: [-1], // 放在y=-1的位置（图表下方）
+                mode: 'markers+text',
+                marker: {
+                    symbol: 'square',
+                    size: 15,
+                    color: cat.color
+                },
+                text: [`${cat.name}: ${cat.value}%`],
+                textposition: 'top center', // 文字在方块上方
+                textfont: { size: 11 },
+                showlegend: false
+            }));
+
+            const allData = [...squares, ...legendData];
+
+            const layout = {
+                title: '大学生课余时间分配（垂直排列华夫饼图）',
+                xaxis: { 
+                    title: '',
+                    range: [0, cols + 3],
+                    showgrid: false,
+                    zeroline: false,
+                    showticklabels: false
+                },
+                yaxis: { 
+                    title: '',
+                    range: [-1.5, rows + 0.5], // 扩展范围到-1.5以容纳图例
+                    showgrid: false,
+                    zeroline: false,
+                    showticklabels: false
+                },
+                responsive: true,
+                margin: { t: 50, r: 50, b: 50, l: 50 },
+                plot_bgcolor: 'white',
+                annotations: [
+                    {
+                        x: cols / 2,
+                        y: -0.3,
+                        text: '每格代表 2%',
+                        showarrow: false,
+                        font: { size: 10, color: '#666' }
+                    }
+                ]
+            };
+
+            Plotly.newPlot('wafflePlot', allData, layout, {responsive: true});
+        }
+
+        // 更新所有图表
+        function updateAllCharts() {
+            updateContourPlot();
+            updateStreamPlot();
+            updateStemPlot();
+            updateDumbbellPlot();
+            updateGanttPlot();
+            updatePyramidPlot();
+            updateFunnelPlot();
+            updateSankeyPlot();
+            updateDendrogramPlot();
+            updateWafflePlot();
+            updateDataDisplay();
+        }
+
+        // 重置数据
+        function resetData() {
+            globalData = {
+                contourLevels: 20,
+                streamDensity: 1.5,
+                stemPoints: 10,
+                employeeVariance: 0,
+                ganttOffset: 0,
+                pyramidScale: 1.0
+            };
+
+            // 重置所有控件值
+            document.getElementById('contourRange').value = 20;
+            document.getElementById('contourValue').textContent = '20';
+            document.getElementById('streamDensity').value = 1.5;
+            document.getElementById('streamValue').textContent = '1.5';
+            document.getElementById('stemPoints').value = 10;
+            document.getElementById('stemValue').textContent = '10';
+            document.getElementById('employeeVariance').value = '0';
+            document.getElementById('ganttOffset').value = 0;
+            document.getElementById('ganttValue').textContent = '0';
+            document.getElementById('pyramidScale').value = 1.0;
+            document.getElementById('pyramidValue').textContent = '1.0';
+
+            updateAllCharts();
+        }
+
+        // 导出数据
+        function exportData() {
+            const dataStr = JSON.stringify(globalData, null, 2);
+            const dataBlob = new Blob([dataStr], {type: 'application/json'});
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'chart_data.json';
+            link.click();
+            URL.revokeObjectURL(url);
+        }
+
+
+
+        // 页面加载时初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeControls();
+            updateAllCharts();
+        });
+
+        // 响应式处理
+        window.addEventListener('resize', function() {
+            Plotly.Plots.resize('contourPlot');
+            Plotly.Plots.resize('streamPlot');
+            Plotly.Plots.resize('stemPlot');
+            Plotly.Plots.resize('dumbbellPlot');
+            Plotly.Plots.resize('ganttPlot');
+            Plotly.Plots.resize('pyramidPlot');
+            Plotly.Plots.resize('funnelPlot');
+            Plotly.Plots.resize('sankeyPlot');
+            Plotly.Plots.resize('dendrogramPlot');
+            Plotly.Plots.resize('wafflePlot');
+        });
+    </script>
+</body>
+</html>
